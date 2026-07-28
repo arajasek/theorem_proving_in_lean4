@@ -12,7 +12,8 @@ example : (p ∨ q) ∨ r ↔ p ∨ (q ∨ r) := Iff.intro (fun h => Or.elim h (
   (fun hpqr => Or.elim hpqr (fun hp => Or.intro_left r (Or.intro_left q hp)) (fun hqr => Or.elim hqr (fun hq => Or.intro_left r (Or.intro_right p hq)) (fun hr => Or.intro_right (p ∨ q) hr)))
 
 -- distributivity
-example : p ∧ (q ∨ r) ↔ (p ∧ q) ∨ (p ∧ r) := sorry
+example : p ∧ (q ∨ r) ↔ (p ∧ q) ∨ (p ∧ r) :=
+  ⟨fun h => Or.elim h.2 (fun hq => Or.intro_left (p ∧ r) ⟨h.1, hq⟩) (fun hr => Or.intro_right (p ∧ q) (⟨h.1, hr⟩)), fun h => Or.elim h (fun h => ⟨h.1, (Or.intro_left r h.2)⟩) (fun h => ⟨h.1, (Or.intro_right q h.2)⟩)⟩  
 example : p ∨ (q ∧ r) ↔ (p ∨ q) ∧ (p ∨ r) := sorry
 
 -- other properties

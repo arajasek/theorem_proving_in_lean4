@@ -14,20 +14,21 @@ example : (p ∨ q) ∨ r ↔ p ∨ (q ∨ r) := Iff.intro (fun h => Or.elim h (
 -- distributivity
 example : p ∧ (q ∨ r) ↔ (p ∧ q) ∨ (p ∧ r) :=
   ⟨fun h => Or.elim h.2 (fun hq => Or.intro_left (p ∧ r) ⟨h.1, hq⟩) (fun hr => Or.intro_right (p ∧ q) (⟨h.1, hr⟩)), fun h => Or.elim h (fun h => ⟨h.1, (Or.intro_left r h.2)⟩) (fun h => ⟨h.1, (Or.intro_right q h.2)⟩)⟩  
-example : p ∨ (q ∧ r) ↔ (p ∨ q) ∧ (p ∨ r) := sorry
+  example : p ∨ (q ∧ r) ↔ (p ∨ q) ∧ (p ∨ r) := ⟨fun h => Or.elim h (fun hp => ⟨Or.intro_left q hp, Or.intro_left r hp⟩) (fun hqr => ⟨Or.intro_right p hqr.1, Or.intro_right p hqr.2⟩), 
+    fun h => Or.elim h.1 (fun hp => Or.intro_left (q ∧ r) hp) (fun hq => Or.elim h.2 (fun hp => Or.intro_left (q ∧ r) hp) (fun hr => Or.intro_right p ⟨hq, hr⟩))⟩ 
 
 -- other properties
-example : (p → (q → r)) ↔ (p ∧ q → r) := sorry
-example : ((p ∨ q) → r) ↔ (p → r) ∧ (q → r) := sorry
-example : ¬(p ∨ q) ↔ ¬p ∧ ¬q := sorry
-example : ¬p ∨ ¬q → ¬(p ∧ q) := sorry
-example : ¬(p ∧ ¬p) := sorry
-example : p ∧ ¬q → ¬(p → q) := sorry
-example : ¬p → (p → q) := sorry
-example : (¬p ∨ q) → (p → q) := sorry
-example : p ∨ False ↔ p := sorry
-example : p ∧ False ↔ False := sorry
-example : (p → q) → (¬q → ¬p) := sorry
+example : (p → (q → r)) ↔ (p ∧ q → r) := ⟨fun h => fun hpq => h hpq.1 hpq.2, fun h => fun hp => fun hq => h ⟨hp, hq⟩⟩    
+example : ((p ∨ q) → r) ↔ (p → r) ∧ (q → r) := ⟨fun h => ⟨fun hp => h (Or.intro_left q hp), fun hq => h (Or.intro_right p hq)⟩, fun h => fun hpOrq => Or.elim hpOrq (fun hp => h.1 hp) (fun hq => h.2 hq)⟩  
+example : ¬(p ∨ q) ↔ ¬p ∧ ¬q := ⟨fun h => ⟨fun hp => h (Or.intro_left q hp), fun hq => h (Or.intro_right p hq)⟩, fun h => fun hpOrq => Or.elim hpOrq (fun hp => h.1 hp) (fun hq => h.2 hq)⟩  
+example : ¬p ∨ ¬q → ¬(p ∧ q) := fun h => fun hpAndq => Or.elim h (fun hp => hp hpAndq.1) (fun hq => hq hpAndq.2)
+example : ¬(p ∧ ¬p) := fun h => h.2 h.1
+example : p ∧ ¬q → ¬(p → q) := fun h => fun hpImpq => h.2 (hpImpq h.1)
+example : ¬p → (p → q) := fun h => fun hp => False.elim (h hp)
+example : (¬p ∨ q) → (p → q) := fun h => Or.elim h (fun hpF => fun hp => False.elim (hpF hp)) (fun hq => fun _ => hq)
+example : p ∨ False ↔ p := ⟨fun hpOrFalse => Or.elim hpOrFalse (fun hp => hp) (fun hFalse => False.elim hFalse), fun hp => Or.intro_left False hp⟩ 
+example : p ∧ False ↔ False := ⟨fun hpAndFalse => hpAndFalse.2, fun hFalse => False.elim hFalse⟩ 
+example : (p → q) → (¬q → ¬p) := fun hpImpq => fun hqF => fun hp => hqF (hpImpq hp)
 
 variable (p q r : Prop)
 
@@ -54,22 +55,27 @@ example : (((p → q) → p) → p) := byCases
 
 variable (α : Type) (p q : α → Prop)
 
-example : (∀ x, p x ∧ q x) ↔ (∀ x, p x) ∧ (∀ x, q x) := sorry
-example : (∀ x, p x → q x) → (∀ x, p x) → (∀ x, q x) := sorry
-example : (∀ x, p x) ∨ (∀ x, q x) → ∀ x, p x ∨ q x := sorry
+example : (∀ x, p x ∧ q x) ↔ (∀ x, p x) ∧ (∀ x, q x) := 
+  ⟨fun h => ⟨fun x => (h x).1, fun x => (h x).2⟩, fun h => fun x => ⟨h.1 x, h.2 x⟩⟩ 
+example : (∀ x, p x → q x) → (∀ x, p x) → (∀ x, q x) := fun hpImpq => fun hp => fun x => (hpImpq x) (hp x)
+example : (∀ x, p x) ∨ (∀ x, q x) → ∀ x, p x ∨ q x := fun h => fun x => Or.elim h (fun hp => Or.intro_left (q x) (hp x)) (fun hq => Or.intro_right (p x) (hq x))
 
 variable (α : Type) (p q : α → Prop)
 variable (r : Prop)
 
-example : α → ((∀ x : α, r) ↔ r) := sorry
-example : (∀ x, p x ∨ r) ↔ (∀ x, p x) ∨ r := sorry
-example : (∀ x, r → p x) ↔ (r → ∀ x, p x) := sorry
+example : α → ((∀ x : α, r) ↔ r) := fun x => ⟨fun h => h x, fun hr => fun _ => hr⟩ 
+example : (∀ x, p x ∨ r) ↔ (∀ x, p x) ∨ r := ⟨fun h => byCases
+  (fun hr : r => Or.intro_right (∀ x, p x) hr)
+  (fun hnr : ¬r => Or.intro_left r (fun x => Or.elim (h x) (fun hpx => hpx) (fun hr => False.elim (hnr hr)))),
+  fun h => fun x => Or.elim h (fun hpx => Or.intro_left r (hpx x)) (fun hr => Or.intro_right (p x) hr)⟩ 
+example : (∀ x, r → p x) ↔ (r → ∀ x, p x) := ⟨fun h => fun hr => fun x => h x hr, fun h => fun x => fun hr => h hr x⟩ 
 
 variable (men : Type) (barber : men)
 variable (shaves : men → men → Prop)
 
-example (h : ∀ x : men, shaves barber x ↔ ¬ shaves x x) : False :=
-  sorry
+example (h : ∀ x : men, shaves barber x ↔ ¬ shaves x x) : False := byCases
+  (fun hYes : (shaves barber barber) => (h barber).1 hYes hYes)
+  (fun hNo : ¬(shaves barber barber) => hNo ((h barber).2 hNo))
 
 def even (n : Nat) : Prop := sorry
 
@@ -90,7 +96,7 @@ def Fermat's_last_theorem : Prop := sorry
 variable (α : Type) (p q : α → Prop)
 variable (r : Prop)
 
-example : (∃ x : α, r) → r := sorry
+example : (∃ x : α, r) → r := fun h => Exists.elim h (fun x => fun r => r)
 example (a : α) : r → (∃ x : α, r) := sorry
 example : (∃ x, p x ∧ r) ↔ (∃ x, p x) ∧ r := sorry
 example : (∃ x, p x ∨ q x) ↔ (∃ x, p x) ∨ (∃ x, q x) := sorry

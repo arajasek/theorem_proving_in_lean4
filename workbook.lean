@@ -97,15 +97,38 @@ variable (α : Type) (p q : α → Prop)
 variable (r : Prop)
 
 example : (∃ x : α, r) → r := fun h => Exists.elim h (fun x => fun r => r)
-example (a : α) : r → (∃ x : α, r) := sorry
-example : (∃ x, p x ∧ r) ↔ (∃ x, p x) ∧ r := sorry
-example : (∃ x, p x ∨ q x) ↔ (∃ x, p x) ∨ (∃ x, q x) := sorry
+example (a : α) : r → (∃ x : α, r) := fun hr => ⟨a, hr⟩
+example : (∃ x, p x ∧ r) ↔ (∃ x, p x) ∧ r := ⟨fun ⟨x, hpx, hr⟩ => ⟨⟨x, hpx⟩, hr⟩, fun ⟨⟨x, hpx⟩, hr⟩ => ⟨x, hpx, hr⟩⟩    
+example : (∃ x, p x ∨ q x) ↔ (∃ x, p x) ∨ (∃ x, q x) := ⟨fun ⟨x, hpqx⟩ => Or.elim hpqx (fun hp => Or.intro_left (∃ x, q x) ⟨x, hp⟩) (fun hq => Or.intro_right (∃ x, p x) ⟨x, hq⟩),
+  fun h => Or.elim h (fun ⟨x, hp⟩ => ⟨x, Or.intro_left (q x) hp⟩) (fun ⟨x, hq⟩ => ⟨x, Or.intro_right (p x) hq⟩)⟩  
 
-example : (∀ x, p x) ↔ ¬ (∃ x, ¬ p x) := sorry
-example : (∃ x, p x) ↔ ¬ (∀ x, ¬ p x) := sorry
-example : (¬ ∃ x, p x) ↔ (∀ x, ¬ p x) := sorry
-example : (¬ ∀ x, p x) ↔ (∃ x, ¬ p x) := sorry
+example : (∀ x, p x) ↔ ¬ (∃ x, ¬ p x) := ⟨fun h => fun ⟨x, hnpx⟩ => False.elim (hnpx (h x)), fun h => fun x => byCases
+  (fun hp: p x => hp)
+  (fun hnp: ¬p x => False.elim (h ⟨x, hnp⟩))⟩
 
-example : (∀ x, p x → r) ↔ (∃ x, p x) → r := sorry
-example (a : α) : (∃ x, p x → r) ↔ (∀ x, p x) → r := sorry
-example (a : α) : (∃ x, r → p x) ↔ (r → ∃ x, p x) := sorry
+example : (∃ x, p x) ↔ ¬ (∀ x, ¬ p x) := ⟨fun ⟨x, hpx⟩ => fun contra => False.elim (contra x hpx), fun h => byContradiction
+  (fun contra: ¬ ∃ x, p x => 
+    have h1: ∀ x, ¬ p x := fun x => fun hpx => False.elim (contra ⟨x, hpx⟩)
+    False.elim (h h1))⟩
+
+example : (¬ ∃ x, p x) ↔ (∀ x, ¬ p x) := ⟨fun h => fun x => fun hpx => False.elim (h ⟨x, hpx⟩), 
+  fun h => fun ⟨x, hpx⟩ => False.elim (h x hpx)⟩ 
+
+example : (¬ ∀ x, p x) ↔ (∃ x, ¬ p x) := ⟨fun h => byContradiction
+  (fun contra: ¬∃ x, ¬ p x => 
+    have h1: ∀ x, p x := fun x => byContradiction (fun c2: ¬ p x => False.elim (contra ⟨x, c2⟩))
+    False.elim (h h1)), fun ⟨x, hnpx⟩ => fun contra => hnpx (contra x)⟩ 
+
+example : (∀ x, p x → r) ↔ (∃ x, p x) → r := ⟨fun h => fun ⟨x, hpx⟩ => (h x) hpx, fun h1 => fun x => fun hpx => h1 ⟨x, hpx⟩⟩ 
+example (a : α) : (∃ x, p x → r) ↔ (∀ x, p x) → r := ⟨fun ⟨x, hpxr⟩ => fun h => hpxr (h x), fun h => byCases
+  (fun h1 : (∃ x, ¬ p x) => match h1 with 
+  | ⟨x, hnpx⟩ => ⟨x, fun hpx => False.elim (hnpx hpx)⟩)
+  (fun h1 : ¬(∃ x, ¬ p x) => 
+    have h2 : (∀ x, p x) := fun x => byContradiction
+      fun hnp: ¬ p x => False.elim (h1 ⟨x, hnp⟩)
+    ⟨a, fun _ => (h h2)⟩)⟩  
+example (a : α) : (∃ x, r → p x) ↔ (r → ∃ x, p x) := ⟨fun ⟨x, hrpx⟩ => fun hr => ⟨x, hrpx hr⟩, fun h => byCases
+  (fun hr : r => match h hr with 
+  | ⟨x, px⟩ => ⟨x, λ _ => (px)⟩)
+  (fun hnr: ¬ r => ⟨a, fun hr => False.elim (hnr hr)⟩)⟩ 
+
